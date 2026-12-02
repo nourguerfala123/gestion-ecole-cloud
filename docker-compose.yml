@@ -1,0 +1,32 @@
+services:
+  web:
+    build: .
+    container_name: gestion_ecole_web
+    ports:
+      - "8085:80"
+    environment:
+      DOCKER_ENV: "true"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: mysql:8.0
+    container_name: gestion_ecole_db
+    environment:
+      MYSQL_ROOT_PASSWORD: root_password_change_me
+      MYSQL_DATABASE: gestion_ecole_cloud
+      MYSQL_USER: ecole_user
+      MYSQL_PASSWORD: ecole_password_change_me
+    volumes:
+      - mysql_data:/var/lib/mysql
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot_password_change_me"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  mysql_data:

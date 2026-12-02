@@ -1,0 +1,155 @@
+
+<?php
+session_start();
+
+if (isset($_SESSION['uid'])) {
+
+    require_once('assets/config.php');
+
+    $uid = $_SESSION['uid'];
+
+    $query = "SELECT role FROM users WHERE id = ?";
+    $stmt = mysqli_prepare($conn, $query);
+
+    if ($stmt) {
+        mysqli_stmt_bind_param($stmt, "s", $uid);
+        mysqli_stmt_execute($stmt);
+
+        $result = mysqli_stmt_get_result($stmt);
+        $row = mysqli_fetch_assoc($result);
+
+        mysqli_stmt_close($stmt);
+
+        if ($row && isset($row['role'])) {
+
+            switch ($row['role']) {
+
+                case "super_admin":
+                    header('Location: superAdmin/dashboard_Super_Admin.php');
+                    exit();
+
+                case "admin":
+                    header('Location: admin_panel/dashboard.php');
+                    exit();
+
+                case "owner":
+                    header('Location: owner_panel/index.php');
+                    exit();
+
+                case "teacher":
+                    header('Location: teacher_panel/dashboard.php');
+                    exit();
+
+                case "student":
+                    header('Location: student_panel/index.php');
+                    exit();
+
+                case "parent":
+                    header('Location: parent_panel/dashboard_parent.php');
+                    exit();
+            }
+        }
+    }
+}
+?>
+
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+
+<head>
+    <meta charset="UTF-8">
+    <title>School Management</title>
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.3/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.3.0/font/bootstrap-icons.css">
+    <link rel="stylesheet" href="login-form-style.css">
+
+    <link rel="icon" type="image/x-icon" href="images/1.png">
+</head>
+
+<body>
+
+<div class="container">
+
+    <input type="checkbox" id="flip">
+
+    <div class="cover">
+        <div class="front">
+            <img src="images/loginimage.jpg" alt="School">
+            <div class="text">
+                <span class="text-1">SCHOOL MANAGEMENT SYSTEM<br></span>
+                <span class="text-2">Plan serve program</span>
+            </div>
+        </div>
+    </div>
+
+    <div class="forms">
+        <div class="form-content">
+
+            <div class="login-form">
+
+                <div class="title" id="board-title">Login</div>
+
+                <div class="alert-box">
+                    <div class="alert alert-danger text-center mt-3"
+                         role="alert" id="error-msg">
+                    </div>
+                </div>
+
+                <form action="index.php" id="login-form" method="post">
+
+                    <div class="input-boxes">
+
+                        <div class="input-box">
+                            <i class="fas fa-envelope"></i>
+                            <input type="email" name="email"
+                                   placeholder="Enter your email"
+                                   id="loginEmail" required>
+                        </div>
+
+                        <div class="input-box">
+                            <i class="fas fa-school"></i>
+                            <input type="text" name="school_code"
+                                   placeholder="Enter your school code"
+                                   id="schoolCode">
+                        </div>
+
+                        <div class="input-box">
+                            <i class="fas fa-lock"></i>
+                            <input type="password" name="password"
+                                   placeholder="Enter your password"
+                                   id="password" required>
+
+                            <i class="bi bi-eye-fill"
+                               style="margin-left:auto;margin-right:6px;"
+                               id="togglePassword"></i>
+                        </div>
+
+                        <div class="text">
+                            <a id="forgotpassword">Forgot password?</a>
+                        </div>
+
+                        <div class="button input-box">
+                            <button type="submit" class="btn">Submit</button>
+                        </div>
+
+                    </div>
+                </form>
+
+                <!-- Garde ici tes trois formulaires Forgot Password,
+                     OTP Verification et Create New Password -->
+                <!-- Tu peux conserver exactement ton code actuel pour ces formulaires. -->
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="index.js"></script>
+
+</body>
+</html>
