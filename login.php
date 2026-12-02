@@ -1,6 +1,8 @@
-
 <?php
-session_start();
+
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
 
 if (isset($_SESSION['uid'])) {
 
@@ -21,7 +23,6 @@ if (isset($_SESSION['uid'])) {
         mysqli_stmt_close($stmt);
 
         if ($row && isset($row['role'])) {
-
             switch ($row['role']) {
 
                 case "super_admin":
@@ -127,10 +128,11 @@ if (isset($_SESSION['uid'])) {
                                style="margin-left:auto;margin-right:6px;"
                                id="togglePassword"></i>
                         </div>
+                        <!--
 
                         <div class="text">
                             <a id="forgotpassword">Forgot password?</a>
-                        </div>
+                        </div>-->
 
                         <div class="button input-box">
                             <button type="submit" class="btn">Submit</button>
