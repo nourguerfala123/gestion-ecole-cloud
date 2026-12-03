@@ -1,6 +1,5 @@
 <?php
-session_start();
-
+session_start(); 
 // Si déjà connecté, rediriger vers le bon tableau de bord
 if (!empty($_SESSION['uid']) && !empty($_SESSION['role'])) {
 
