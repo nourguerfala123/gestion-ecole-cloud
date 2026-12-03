@@ -1,9 +1,10 @@
 <?php
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
+if (headers_sent($file, $line)) {
+    die("Headers already sent in: " . $file . " at line: " . $line);
 }
 
+session_start();
 if (isset($_SESSION['uid'])) {
 
     require_once('assets/config.php');
