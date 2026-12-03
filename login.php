@@ -1,5 +1,4 @@
 <?php
-
 if (headers_sent($file, $line)) {
     die("Headers already sent in: " . $file . " at line: " . $line);
 }
