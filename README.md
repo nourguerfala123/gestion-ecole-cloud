@@ -124,8 +124,8 @@ The **Credentials** for default logins are
 
 | Panel                     |  Email             | Password |
 | ----:                     |  :---------------- 
-|superAdmin                 |superadmin@gmail.com|123456
-| Admin (ecole principale)  | admin@gmail.com    | nour@@@@ |
+|superAdmin                 |superadmin@gmail.com|Super2026!
+| Admin (ecole principale)  | admin@gmail.com    |  |
 | Teacher                   | sabrine@gmail.com  |sabrine123|
 | Student                   | student@gmail.com  | 123      |
 | Owner                     | owner@gmail.com    | 123      |
