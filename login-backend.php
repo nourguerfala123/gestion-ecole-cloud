@@ -26,7 +26,7 @@ if (
 }
 
 // 3. Connexion à la base de données
-require_once("assets/config.php");
+require_once __DIR__ . '/assets/config.php';
 
 if (!$conn) {
     echo json_encode([
