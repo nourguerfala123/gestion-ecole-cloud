@@ -76,7 +76,6 @@ $superAdmin = mysqli_fetch_assoc($result);
 mysqli_stmt_close($stmt);
 
 if ($superAdmin) {
-    session_regenerate_id(true);
 
     if (!password_verify($password, $superAdmin['password_hash'])) {
         echo json_encode([
@@ -86,7 +85,7 @@ if ($superAdmin) {
         exit;
     }
 
-    
+    session_regenerate_id(true);
 
     $_SESSION['uid'] = $superAdmin['id'];
     $_SESSION['role'] = 'super_admin';
