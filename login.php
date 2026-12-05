@@ -1,11 +1,11 @@
 <?php
-// Démarrer la session avant tout affichage
+// Toujours démarrer la session avant tout affichage
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
 
-// Vérifier si l'utilisateur est déjà connecté
-if (!empty($_SESSION['uid']) && !empty($_SESSION['role'])) {
+// Redirection selon le rôle
+if (isset($_SESSION['uid'], $_SESSION['role'])) {
 
     $dashboards = [
         'super_admin' => 'superAdmin/dashboard_Super_Admin.php',
@@ -18,10 +18,11 @@ if (!empty($_SESSION['uid']) && !empty($_SESSION['role'])) {
 
     if (isset($dashboards[$_SESSION['role']])) {
         header('Location: ' . $dashboards[$_SESSION['role']]);
-        exit();
+        exit;
     }
 }
 ?>
+
 
 <!DOCTYPE html>
 <html lang="en" dir="ltr">
