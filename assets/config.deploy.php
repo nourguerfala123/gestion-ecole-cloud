@@ -1,22 +1,6 @@
 
 <?php
 
-$required = [
-    'MYSQLHOST',
-    'MYSQLPORT',
-    'MYSQLUSER',
-    'MYSQLPASSWORD',
-    'MYSQLDATABASE'
-];
-
-foreach ($required as $variable) {
-    $value = getenv($variable);
-
-    echo $variable . ': ' .
-        (($value !== false && $value !== '') ? 'OK' : 'MANQUANTE') .
-        '<br>';
-}
-
 $host = getenv('MYSQLHOST');
 $port = (int) getenv('MYSQLPORT');
 $user = getenv('MYSQLUSER');
@@ -24,14 +8,21 @@ $password = getenv('MYSQLPASSWORD');
 $database = getenv('MYSQLDATABASE');
 
 if (!$host || !$port || !$user || !$password || !$database) {
-    die('Configuration MySQL incomplète.');
+    error_log("Configuration MySQL incomplète.");
+    die("Erreur de configuration de la base de données.");
 }
 
-$conn = mysqli_connect($host, $user, $password, $database, $port);
+$conn = mysqli_connect(
+    $host,
+    $user,
+    $password,
+    $database,
+    $port
+);
 
 if (!$conn) {
-    die('Connexion MySQL impossible.');
+    error_log("Erreur de connexion MySQL : " . mysqli_connect_error());
+    die("Erreur de connexion à la base de données.");
 }
 
 mysqli_set_charset($conn, 'utf8mb4');
-?>
