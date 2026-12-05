@@ -26,7 +26,13 @@ if (
 }
 
 // 3. Connexion à la base de données
-require_once __DIR__ . '/assets/config.php';
+$configFile = __DIR__ . '/assets/config.php';
+
+if (!file_exists($configFile)) {
+    $configFile = __DIR__ . '/assets/config.deploy.php';
+}
+
+require_once $configFile;
 
 if (!$conn) {
     echo json_encode([
