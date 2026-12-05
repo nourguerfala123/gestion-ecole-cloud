@@ -1,6 +1,10 @@
 <?php
-session_start(); 
-// Si déjà connecté, rediriger vers le bon tableau de bord
+// Démarrer la session avant tout affichage
+if (session_status() === PHP_SESSION_NONE) {
+    session_start();
+}
+
+// Vérifier si l'utilisateur est déjà connecté
 if (!empty($_SESSION['uid']) && !empty($_SESSION['role'])) {
 
     $dashboards = [
@@ -18,6 +22,7 @@ if (!empty($_SESSION['uid']) && !empty($_SESSION['role'])) {
     }
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="en" dir="ltr">
 
