@@ -28,7 +28,10 @@ if (
 // 3. Connexion à la base de données
 
 
-if (!$conn) {
+// 3. Connexion à la base de données
+require_once __DIR__ . '/assets/config.php';
+
+if (!isset($conn) || !$conn) {
     echo json_encode([
         'status' => 'error',
         'message' => 'Erreur de connexion à la base de données.'
