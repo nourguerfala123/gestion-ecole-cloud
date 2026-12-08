@@ -1,227 +1,143 @@
 <?php
+// Cookies de session plus sûrs (à faire AVANT session_start)
+session_set_cookie_params([
+    'httponly' => true,
+    'secure'   => !empty($_SERVER['HTTPS']),
+    'samesite' => 'Lax',
+]);
 session_start();
 header('Content-Type: application/json; charset=utf-8');
 
+// Fonction utilitaire : envoie une réponse JSON et arrête le script
+function respond(array $data, int $code = 200)
+{
+    http_response_code($code);
+    echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    exit;
+}
+
+function fail(string $message, int $code = 200)
+{
+    respond(['status' => 'error', 'message' => $message], $code);
+}
+
 // 1. Vérifier la méthode HTTP
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode([
-        'status' => 'error',
-        'message' => 'Méthode non autorisée.'
-    ]);
-    exit;
+    fail('Méthode non autorisée.', 405);
 }
 
-// 2. Vérifier les champs
-if (
-    empty($_POST['email']) ||
-    !isset($_POST['password']) ||
-    $_POST['password'] === ''
-) {
-    echo json_encode([
-        'status' => 'error',
-        'message' => 'Veuillez saisir votre email et votre mot de passe.'
-    ]);
-    exit;
+// 2. Vérifier les champs (et que ce sont bien des chaînes, pas des tableaux)
+$email       = isset($_POST['email']) && is_string($_POST['email']) ? trim($_POST['email']) : '';
+$password    = isset($_POST['password']) && is_string($_POST['password']) ? $_POST['password'] : '';
+$school_code = isset($_POST['school_code']) && is_string($_POST['school_code']) ? trim($_POST['school_code']) : '';
+
+if ($email === '' || $password === '') {
+    fail('Veuillez saisir votre email et votre mot de passe.');
+}
+
+if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    fail('Adresse email invalide.');
 }
 
 // 3. Connexion à la base de données
-
-
-// 3. Connexion à la base de données
-require_once __DIR__ . '/assets/config.php';
+// CORRECTION : $conn n'était jamais défini. Adaptez le chemin vers votre fichier de connexion.
+require_once __DIR__ . '/../config/db.php';   // doit créer $conn = mysqli_connect(...)
 
 if (!isset($conn) || !$conn) {
-    echo json_encode([
-        'status' => 'error',
-        'message' => 'Erreur de connexion à la base de données.'
-    ]);
-    exit;
+    fail('Erreur de connexion à la base de données.', 500);
+}
+mysqli_set_charset($conn, 'utf8mb4');
+
+// Petite fonction pour éviter de répéter prepare/bind/execute/fetch
+function fetchOne($conn, string $sql, string $types, array $params)
+{
+    $stmt = mysqli_prepare($conn, $sql);
+    if (!$stmt) {
+        error_log('SQL prepare error: ' . mysqli_error($conn));
+        fail('Erreur interne.', 500);
+    }
+    mysqli_stmt_bind_param($stmt, $types, ...$params);
+    mysqli_stmt_execute($stmt);
+    $row = mysqli_fetch_assoc(mysqli_stmt_get_result($stmt));
+    mysqli_stmt_close($stmt);
+    return $row ?: null;
 }
 
-$email = trim($_POST['email']);
-$password = $_POST['password'];
-$school_code = trim($_POST['school_code'] ?? '');
-
+// Fonction qui crée la session (évite la duplication)
+function startUserSession(array $user, ?string $schoolCode)
+{
+    session_regenerate_id(true);
+    $_SESSION = [];                       // repartir d'une session propre
+    $_SESSION['uid']         = $user['id'];
+    $_SESSION['role']        = $user['role'];
+    $_SESSION['school_id']   = $user['role'] === 'super_admin' ? null : $user['school_id'];
+    $_SESSION['school_code'] = $schoolCode;
+}
 
 // ==========================================
 // CAS 1 : SUPER ADMIN
 // ==========================================
-
-$sql = "SELECT id, role, password_hash, school_id
-        FROM users
-        WHERE email = ?
-        AND role = 'super_admin'
-        LIMIT 1";
-
-$stmt = mysqli_prepare($conn, $sql);
-
-if (!$stmt) {
-    echo json_encode([
-        'status' => 'error',
-        'message' => 'Erreur SQL.'
-    ]);
-    exit;
-}
-
-mysqli_stmt_bind_param($stmt, "s", $email);
-mysqli_stmt_execute($stmt);
-
-$result = mysqli_stmt_get_result($stmt);
-$superAdmin = mysqli_fetch_assoc($result);
-
-mysqli_stmt_close($stmt);
+$superAdmin = fetchOne(
+    $conn,
+    "SELECT id, role, password_hash, school_id
+     FROM users
+     WHERE email = ? AND role = 'super_admin'
+     LIMIT 1",
+    's',
+    [$email]
+);
 
 if ($superAdmin) {
-
+    // CORRECTION : message générique (ne révèle pas que cet email est un super admin)
     if (!password_verify($password, $superAdmin['password_hash'])) {
-        echo json_encode([
-            'status' => 'error',
-            'message' => 'Mot de passe incorrect.'
-        ]);
-        exit;
+        fail('Email ou mot de passe incorrect.');
     }
-
-    session_regenerate_id(true);
-
-    $_SESSION['uid'] = $superAdmin['id'];
-    $_SESSION['role'] = 'super_admin';
-    $_SESSION['school_id'] = null;
-    $_SESSION['school_code'] = null;
-
-    echo json_encode([
-        'status' => 'success',
-        'role' => 'super_admin'
-    ]);
-    exit;
+    startUserSession($superAdmin, null);
+    respond(['status' => 'success', 'role' => 'super_admin']);
 }
-
 
 // ==========================================
 // CAS 2 : AUTRES UTILISATEURS
 // ==========================================
-
-// Le code école reste obligatoire pour les autres rôles.
 if ($school_code === '') {
-    echo json_encode([
-        'status' => 'error',
-        'message' => 'Veuillez saisir le code de votre école.'
-    ]);
-    exit;
+    fail('Veuillez saisir le code de votre école.');
 }
 
-
-// ==========================================
-// 4. VÉRIFIER L'ÉCOLE
-// ==========================================
-
-$sqlSchool = "SELECT id, school_code
-              FROM schools
-              WHERE school_code = ?
-              AND status = 'active'
-              LIMIT 1";
-
-$stmtSchool = mysqli_prepare($conn, $sqlSchool);
-
-if (!$stmtSchool) {
-    echo json_encode([
-        'status' => 'error',
-        'message' => 'Erreur lors de la vérification de l’école.'
-    ]);
-    exit;
-}
-
-mysqli_stmt_bind_param($stmtSchool, "s", $school_code);
-mysqli_stmt_execute($stmtSchool);
-
-$resultSchool = mysqli_stmt_get_result($stmtSchool);
-$school = mysqli_fetch_assoc($resultSchool);
-
-mysqli_stmt_close($stmtSchool);
+// 4. Vérifier l'école
+$school = fetchOne(
+    $conn,
+    "SELECT id, school_code
+     FROM schools
+     WHERE school_code = ? AND status = 'active'
+     LIMIT 1",
+    's',
+    [$school_code]
+);
 
 if (!$school) {
-    echo json_encode([
-        'status' => 'error',
-        'message' => 'Code école invalide ou école inactive.'
-    ]);
-    exit;
+    fail('Code école invalide ou école inactive.');
 }
 
-$school_id = $school['id'];
+// 5. Rechercher l'utilisateur dans CETTE école
+$user = fetchOne(
+    $conn,
+    "SELECT id, role, password_hash, school_id
+     FROM users
+     WHERE email = ?
+       AND school_id = ?
+       AND role IN ('admin', 'owner', 'teacher', 'student', 'parent')
+     LIMIT 1",
+    'si',
+    [$email, (int)$school['id']]
+);
 
-
-// ==========================================
-// 5. RECHERCHER L'UTILISATEUR
-// ==========================================
-
-// CORRECTION : ajout du rôle parent
-$sqlUser = "SELECT id, role, password_hash, school_id
-            FROM users
-            WHERE email = ?
-            AND school_id = ?
-            AND role IN (
-                'admin',
-                'owner',
-                'teacher',
-                'student',
-                'parent'
-            )
-            LIMIT 1";
-
-$stmtUser = mysqli_prepare($conn, $sqlUser);
-
-if (!$stmtUser) {
-    echo json_encode([
-        'status' => 'error',
-        'message' => 'Erreur lors de la vérification du compte.'
-    ]);
-    exit;
-}
-
-mysqli_stmt_bind_param($stmtUser, "si", $email, $school_id);
-mysqli_stmt_execute($stmtUser);
-
-$resultUser = mysqli_stmt_get_result($stmtUser);
-$user = mysqli_fetch_assoc($resultUser);
-
-mysqli_stmt_close($stmtUser);
-
-
-// ==========================================
-// 6. VÉRIFIER LE MOT DE PASSE
-// ==========================================
-
+// 6. Vérifier le mot de passe
 if (!$user || !password_verify($password, $user['password_hash'])) {
-
-    echo json_encode([
-        'status' => 'error',
-        'message' => 'Email ou mot de passe incorrect pour cette école.'
-    ]);
-    exit;
+    fail('Email ou mot de passe incorrect pour cette école.');
 }
 
+// 7. Créer la session
+startUserSession($user, $school['school_code']);
 
-// ==========================================
-// 7. CRÉER LA SESSION
-// ==========================================
-
-session_regenerate_id(true);
-
-$_SESSION['uid'] = $user['id'];
-$_SESSION['role'] = $user['role'];
-$_SESSION['school_id'] = $user['school_id'];
-$_SESSION['school_code'] = $school['school_code'];
-
-
-// ==========================================
-// 8. RETOURNER LE RÉSULTAT
-// ==========================================
-error_log("ROLE CONNECTE : " . $user['role']);
-
-echo json_encode([
-    'status' => 'success',
-    'role' => $user['role']
-]);
-
-exit;
-?>
+// 8. Retourner le résultat
+respond(['status' => 'success', 'role' => $user['role']]);
