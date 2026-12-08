@@ -41,7 +41,7 @@ if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
 
 // 3. Connexion à la base de données
 // CORRECTION : $conn n'était jamais défini. Adaptez le chemin vers votre fichier de connexion.
-require_once __DIR__ . '/../config/db.php';   // doit créer $conn = mysqli_connect(...)
+require_once __DIR__ . '/../assets/config.deploy.php';   // doit créer $conn = mysqli_connect(...)
 
 if (!isset($conn) || !$conn) {
     fail('Erreur de connexion à la base de données.', 500);
